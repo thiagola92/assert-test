@@ -70,6 +70,7 @@ func _ready() -> void:
 	_timer.one_shot = true
 	
 	add_child(_timer)
+	tree_exiting.connect(_kill_process)
 	_timer.timeout.connect(_on_timer_timeout)
 
 
