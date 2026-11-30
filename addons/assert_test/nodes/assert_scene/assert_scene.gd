@@ -45,8 +45,10 @@ signal finished
 ## Filter to be used when receiving stderr text.
 @export var filter: AssertFilter = null
 
+## Is setted to [code]true[/code] if the process was forcefully terminated.
 var halted: bool = false
 
+## Store all text collected from the process stderr.
 var errors: String = ""
 
 var _thread: Thread = Thread.new()
