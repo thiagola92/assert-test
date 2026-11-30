@@ -36,7 +36,7 @@ const FAIL_MESSAGE = "[color=red]FAIL[/color]"
 
 const _EMPTY = "<EMPTY>"
 
-const _HALTED_MESSAGE = "--- [u]Scene halted after exceeding time limit[/u]"
+const _HALTED_MESSAGE = "--- [u]Scene halted[/u]"
 
 ## It will be printed together with the test result.
 @export var description: String = ""
@@ -110,6 +110,8 @@ func _kill_process() -> void:
 		# Don't assert() because we don't want to cause a crash inside a lock.
 		if OS.kill(_pid) != OK:
 			push_error("Couldn't kill the process %s" % _pid)
+		
+		_halted = true
 	
 	_mutex.unlock()
 
@@ -159,17 +161,7 @@ func _monitor_process(pipe: Dictionary) -> void:
 
 
 func _on_timer_timeout() -> void:
-	_mutex.lock()
-	
-	if _pid >= 0:
-		# Don't assert() because we don't want to cause a break inside lock.
-		if OS.kill(_pid) != OK:
-			push_error("Couldn't kill the process %s" % _pid)
-		
-		_halted = true
-		
-	
-	_mutex.unlock()
+	_kill_process()
 	
 	if _thread.is_started():
 		_thread.wait_to_finish()
