@@ -30,14 +30,6 @@ extends Node
 ## Emitted when the test finish.
 signal finished
 
-const OK_MESSAGE = "[color=green]OK[/color]"
-
-const FAIL_MESSAGE = "[color=red]FAIL[/color]"
-
-const _EMPTY = "<EMPTY>"
-
-const _HALTED_MESSAGE = "--- [u]Scene halted[/u]"
-
 ## It will be printed together with the test result.
 @export var description: String = ""
 
@@ -53,6 +45,10 @@ const _HALTED_MESSAGE = "--- [u]Scene halted[/u]"
 ## Filter to be used when receiving stderr text.
 @export var filter: AssertFilter = null
 
+var halted: bool = false
+
+var errors: String = ""
+
 var _thread: Thread = Thread.new()
 
 var _mutex: Mutex = Mutex.new()
@@ -60,10 +56,6 @@ var _mutex: Mutex = Mutex.new()
 var _pid: int = -1
 
 var _timer: Timer = Timer.new()
-
-var _halted: bool = false
-
-var _errors: String = ""
 
 
 func _ready() -> void:
@@ -86,21 +78,7 @@ func start() -> void:
 
 
 func is_ok() -> bool:
-	return _errors.is_empty() and not _halted
-
-
-func get_report() -> String:
-	var result: String
-	var desc: String = _EMPTY if description.is_empty() else description
-	
-	if is_ok():
-		return "(%s) [b]%s[/b]" % [OK_MESSAGE, desc]
-	
-	var lines: Array = _errors.split("\n")
-	var report: String = "\n\t".join(lines)
-	var halted_msg: String = _HALTED_MESSAGE if _halted else ""
-	
-	return "(%s) [b]%s[/b] %s\n\t%s" % [FAIL_MESSAGE, desc, halted_msg, report]
+	return errors.is_empty() and not halted
 
 
 func _kill_process() -> void:
@@ -111,7 +89,7 @@ func _kill_process() -> void:
 		if OS.kill(_pid) != OK:
 			push_error("Couldn't kill the process %s" % _pid)
 		
-		_halted = true
+		halted = true
 	
 	_mutex.unlock()
 
@@ -147,7 +125,7 @@ func _monitor_process(pipe: Dictionary) -> void:
 	
 	while OS.is_process_running(_pid):
 		# Can show error in the debug if the process is halted while getting text.
-		_errors += filter.apply(stderr.get_as_text())
+		errors += filter.apply(stderr.get_as_text())
 	
 	_mutex.lock()
 	

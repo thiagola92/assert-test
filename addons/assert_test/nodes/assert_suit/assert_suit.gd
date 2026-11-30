@@ -77,16 +77,6 @@ func is_ok() -> bool:
 	return fail_count == 0
 
 
-func get_report() -> String:
-	return "(%s %s, %s %s) [b]%s[/b]" % [
-		success_count,
-		AssertScene.OK_MESSAGE,
-		fail_count,
-		AssertScene.FAIL_MESSAGE,
-		description,
-	]
-
-
 # Count should be made before starting the tests to avoid
 # trigerring the finished signal during the counting.
 func _count_tests() -> void:

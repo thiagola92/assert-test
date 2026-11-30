@@ -36,6 +36,12 @@ enum ReportOrder {
 	TOP_DOWN = 2,
 }
 
+const OK_MESSAGE = "[color=green]OK[/color]"
+
+const FAIL_MESSAGE = "[color=red]FAIL[/color]"
+
+const HALTED_MESSAGE = "--- [u]Scene halted[/u]"
+
 ## Defines what the report should show.
 @export_flags(
 	"Result:%s" % ReportShow.RESULT,
@@ -76,7 +82,7 @@ func _on_scene_reporting(scene: AssertScene) -> void:
 	if not scene.is_ok() and (report_show & ReportShow.FAIL != ReportShow.FAIL):
 		return
 	
-	print_rich(scene.get_report())
+	_print_scene_report(scene)
 
 
 func _on_suit_reporting(suit: AssertSuit) -> void:
@@ -92,7 +98,7 @@ func _on_suit_reporting(suit: AssertSuit) -> void:
 	if not suit.is_ok() and (report_show & ReportShow.FAIL != ReportShow.FAIL):
 		return
 	
-	print_rich(suit.get_report())
+	_print_suit_report(suit)
 
 
 func _on_finished() -> void:
@@ -106,12 +112,45 @@ func _on_finished() -> void:
 		return
 	
 	if report_show & ReportShow.RESULT == ReportShow.RESULT:
-		print_rich(get_report())
+		_print_suit_report(self)
 	
 	# Slowly quit to give time to print out the result.
 	get_tree().create_timer(1).timeout.connect(
 		func(): get_tree().quit(fail_count)
 	)
+
+
+func _print_scene_report(scene: AssertScene) -> void:
+	assert(scene != null)
+	
+	var desc: String = scene.name if scene.description.is_empty() else scene.description
+	
+	if scene.is_ok():
+		print_rich("(%s) [b]%s[/b]" % [
+			OK_MESSAGE,
+			desc,
+		])
+	else:
+		var lines: Array = scene.errors.split("\n")
+		var report: String = "\n\t".join(lines)
+		
+		print_rich("(%s) [b]%s[/b] %s\n\t%s" % [
+			FAIL_MESSAGE,
+			desc,
+			HALTED_MESSAGE if scene.halted else "",
+			report,
+		])
+
+
+func _print_suit_report(suit: AssertSuit) -> void:
+	assert(suit != null)
+	print_rich("(%s %s, %s %s) [b]%s[/b]" % [
+		suit.success_count,
+		OK_MESSAGE,
+		suit.fail_count,
+		FAIL_MESSAGE,
+		suit.name if suit.description.is_empty() else suit.description,
+	])
 
 
 func _print_ok_first() -> void:
@@ -121,13 +160,13 @@ func _print_ok_first() -> void:
 				continue
 			
 			if c.is_ok() and (report_show & ReportShow.OK == ReportShow.OK):
-				print_rich(c.get_report())
+				_print_scene_report(c)
 		elif c is AssertSuit:
 			if c.ignore:
 				continue
 			
 			if c.is_ok() and (report_show & ReportShow.OK == ReportShow.OK):
-				print_rich(c.get_report())
+				_print_suit_report(c)
 	
 	for c in get_children():
 		if c is AssertScene:
@@ -135,13 +174,13 @@ func _print_ok_first() -> void:
 				continue
 			
 			if not c.is_ok() and (report_show & ReportShow.FAIL == ReportShow.FAIL):
-				print_rich(c.get_report())
+				_print_scene_report(c)
 		elif c is AssertSuit:
 			if c.ignore:
 				continue
 			
 			if not c.is_ok() and (report_show & ReportShow.FAIL == ReportShow.FAIL):
-				print_rich(c.get_report())
+				_print_suit_report(c)
 
 
 func _print_top_down() -> void:
@@ -151,16 +190,16 @@ func _print_top_down() -> void:
 				continue
 			
 			if c.is_ok() and (report_show & ReportShow.OK == ReportShow.OK):
-				print_rich(c.get_report())
+				_print_scene_report(c)
 			
 			if not c.is_ok() and (report_show & ReportShow.FAIL == ReportShow.FAIL):
-				print_rich(c.get_report())
+				_print_scene_report(c)
 		elif c is AssertSuit:
 			if c.ignore:
 				continue
 			
 			if c.is_ok() and (report_show & ReportShow.OK == ReportShow.OK):
-				print_rich(c.get_report())
+				_print_suit_report(c)
 			
 			if not c.is_ok() and (report_show & ReportShow.FAIL == ReportShow.FAIL):
-				print_rich(c.get_report())
+				_print_suit_report(c)
