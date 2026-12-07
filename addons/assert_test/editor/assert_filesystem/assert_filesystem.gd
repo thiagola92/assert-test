@@ -13,7 +13,7 @@ func _popup_menu(paths: PackedStringArray) -> void:
 	add_context_menu_item(
 		"Build Assert Suit",
 		_on_pressed,
-		load("res://addons/assert_test/editor/filesystem_menu/filesystem_menu.svg")
+		load("res://addons/assert_test/editor/assert_filesystem/assert_filesystem.svg")
 	)
 
 

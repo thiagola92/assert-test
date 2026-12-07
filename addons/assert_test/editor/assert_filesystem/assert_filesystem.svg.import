@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cf8bj5jf3eid0"
-path="res://.godot/imported/filesystem_menu.svg-4c4982a6105601dca8252cf5defe7037.ctex"
+path="res://.godot/imported/assert_filesystem.svg-6fd7232e20e8682756a0b46c19bc5d13.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/assert_test/editor/filesystem_menu/filesystem_menu.svg"
-dest_files=["res://.godot/imported/filesystem_menu.svg-4c4982a6105601dca8252cf5defe7037.ctex"]
+source_file="res://addons/assert_test/editor/assert_filesystem/assert_filesystem.svg"
+dest_files=["res://.godot/imported/assert_filesystem.svg-6fd7232e20e8682756a0b46c19bc5d13.ctex"]
 
 [params]
 

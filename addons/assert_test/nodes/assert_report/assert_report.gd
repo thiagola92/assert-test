@@ -58,8 +58,8 @@ func _ready() -> void:
 	suit_reporting.connect(_on_suit_reporting)
 	finished.connect(_on_finished)
 	
-	# Prevent starting automatically when the parent is an AssertSuit.
-	if get_parent() is AssertSuit:
+	# Prevent starting automatically because it's the top AssertReport responsability.
+	if get_parent() != get_tree().root:
 		return
 	
 	# Prevent starting automatically when running inside the editor (e.g. EditorDock).
@@ -107,8 +107,8 @@ func _on_finished() -> void:
 	elif report_order == ReportOrder.TOP_DOWN:
 		_print_top_down()
 	
-	# Prevent reporting and quitting because it's the parent responsibility.
-	if get_parent() is AssertSuit:
+	# Prevent reporting and quitting because it's the top AssertReport responsability.
+	if get_parent() != get_tree().root:
 		return
 	
 	if report_show & ReportShow.RESULT == ReportShow.RESULT:

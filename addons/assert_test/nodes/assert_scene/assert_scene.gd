@@ -66,6 +66,9 @@ func _ready() -> void:
 	add_child(_timer)
 	tree_exiting.connect(_kill_process)
 	_timer.timeout.connect(_on_timer_timeout)
+	
+	if not EngineDebugger.has_capture("assert_test"):
+		EngineDebugger.register_message_capture("assert_test", _on_message)
 
 
 func _notification(what: int) -> void:
@@ -90,6 +93,8 @@ func _kill_process() -> void:
 		# Don't assert() because we don't want to cause a crash inside a lock.
 		if OS.kill(_pid) != OK:
 			push_error("Couldn't kill the process %s" % _pid)
+		
+		EngineDebugger.send_message("assert_test:remove_pid", [_pid])
 		
 		halted = true
 	
@@ -119,6 +124,9 @@ func _run_scene() -> void:
 func _monitor_process(pipe: Dictionary) -> void:
 	assert(not pipe.is_empty(), "Process cannot be created")
 	
+	# Send pid to debugger ASAP.
+	EngineDebugger.send_message("assert_test:append_pid", [pipe["pid"]])
+	
 	var stderr: FileAccess = pipe["stderr"]
 	_pid = pipe["pid"]
 	
@@ -130,6 +138,9 @@ func _monitor_process(pipe: Dictionary) -> void:
 		errors += filter.apply(stderr.get_as_text())
 	
 	_mutex.lock()
+	
+	if _pid != -1:
+		EngineDebugger.send_message("assert_test:remove_pid", [_pid])
 	
 	_pid = -1
 	
@@ -147,3 +158,8 @@ func _on_timer_timeout() -> void:
 		_thread.wait_to_finish()
 	
 	finished.emit()
+
+
+func _on_message(message: String, data: Array) -> void:
+	print("_on_message")
+	pass
