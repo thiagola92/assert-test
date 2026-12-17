@@ -59,6 +59,8 @@ var _pid: int = -1
 
 var _timer: Timer = Timer.new()
 
+var _signal_emitted: bool = false
+
 
 func _ready() -> void:
 	_timer.one_shot = true
@@ -89,13 +91,14 @@ func is_ok() -> bool:
 func _kill_process() -> void:
 	_mutex.lock()
 	
-	if _pid >= 0:
+	if _pid != -1:
 		# Don't assert() because we don't want to cause a crash inside a lock.
 		if OS.kill(_pid) != OK:
 			push_error("Couldn't kill the process %s" % _pid)
 		
 		EngineDebugger.send_message("assert_test:remove_pid", [_pid])
 		
+		_pid = -1
 		halted = true
 	
 	_mutex.unlock()
@@ -133,33 +136,47 @@ func _monitor_process(pipe: Dictionary) -> void:
 	if filter == null:
 		filter = AssertFilter.new()
 	
-	while OS.is_process_running(_pid):
-		# Can show error in the debug if the process is halted while getting text.
+	# Continuously read stderr.
+	while true:
+		_mutex.lock()
+		
+		# Happens when process timeout.
+		if _pid == -1:
+			_mutex.unlock()
+			break
+		
+		# Happens when process finish.
+		if not OS.is_process_running(_pid):
+			EngineDebugger.send_message("assert_test:remove_pid", [_pid])
+			
+			_pid = -1
+			
+			_finish_thread.call_deferred()
+			_mutex.unlock()
+			break
+		
 		errors += filter.apply(stderr.get_as_text())
+		_mutex.unlock()
+
+
+func _finish_thread() -> void:
+	if not _thread.is_started():
+		return
 	
+	_thread.wait_to_finish()
 	_mutex.lock()
 	
-	if _pid != -1:
-		EngineDebugger.send_message("assert_test:remove_pid", [_pid])
-	
-	_pid = -1
-	
-	if not _timer.is_stopped():
-		_timer.stop.call_deferred()
-		_timer.timeout.emit.call_deferred()
-	
+	if not _signal_emitted:
+		_signal_emitted = true
+		finished.emit.call_deferred()
+		
 	_mutex.unlock()
 
 
 func _on_timer_timeout() -> void:
 	_kill_process()
-	
-	if _thread.is_started():
-		_thread.wait_to_finish()
-	
-	finished.emit()
+	_finish_thread()
 
 
 func _on_message(message: String, data: Array) -> void:
-	print("_on_message")
 	pass
